@@ -49,6 +49,16 @@ namespace Rapira;
 /** Throws Exception\NoDispatcherError outside Dispatcher mode. Same instance for the life of the process. */
 function get_dispatcher(): Dispatcher {}
 
+/**
+ * The client plugin implementing $type, in every mode. Same instance for the life of the process.
+ * Throws Exception\NoClientError when no loaded plugin implements it.
+ *
+ * @template T of Client
+ * @param class-string<T> $type
+ * @return T
+ */
+function get_client(string $type): Client {}
+
 /** The mode the host launched this process in. Fixed for the life of the process. */
 function get_mode(): Mode {}
 
@@ -114,6 +124,13 @@ interface DispatcherInfo
     public function activeCount(): int;
 }
 
+/** A plugin this process calls into. Each client plugin extends it with exactly one interface of its own. */
+interface Client
+{
+    /** Plugin identity: "kv"... */
+    public function name(): string;
+}
+
 /** The two arms of an address: a port exists exactly when the endpoint is an IP one. Shared, since
  *  every plugin that names a peer names it the same way. */
 final readonly class InetAddress
@@ -132,11 +149,13 @@ final readonly class UnixAddress
 }
 ```
 
-Plugins narrow `receive()` natively and add their own finalization verbs. Each plugin's surface, and
-the reasoning behind its shape, lives beside its stubs:
+Dispatcher plugins narrow `receive()` natively and add their own finalization verbs; client plugins
+extend `Client` with the verbs PHP calls them with. Each plugin's surface, and the reasoning behind its
+shape, lives beside its stubs:
 
 - [`Rapira\Http`](src/Http/README.md) — the request/response exchange, framing, content coding.
 - [`Rapira\Grpc`](src/Grpc/README.md) — the call and its responder, streams, statuses, metadata.
+- [`Rapira\KV`](src/KV/README.md) — named key-value storages behind one interface.
 
 Spans recorded with the OpenTelemetry PHP SDK are exported by the host, under its batching and
 Resource, and a request arrives with the host's sampling decision in its `traceparent`: [`Rapira\OpenTelemetry`](src/OpenTelemetry/README.md).
@@ -157,6 +176,11 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   main context cannot be suspended. Who resumes a suspended fiber is the PHP wrapper's business, never
   this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
   streaming drain — and never names a scheduler.
+- Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
+  has one. A client plugin is called into, in every mode: `get_client()` finds it by its own interface,
+  which is why exactly one plugin implements each. The facade takes no name — choosing among a plugin's
+  configured resources, `KVClient::storage('cache')`, is the plugin's own vocabulary, and a plugin with
+  no resources has nothing to choose. Interface, not a string, so the result is typed for the caller.
 - Finalization verbs live on the unit and are per-plugin. `Work` carries only the two facts a generic layer
   cannot compute for itself.
 - Addresses are the union `InetAddress|UnixAddress`, mirroring Pingora's own `SocketAddr`: a unix
@@ -165,7 +189,7 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   put them on their request shapes, and what plugins share, the root holds.
 - Each plugin owns a first-level namespace: `Rapira\Http`, `Rapira\Grpc`, later `Rapira\Jobs`; so does
   each standard the host speaks on PHP's behalf, named after it: `Rapira\OpenTelemetry`. `Rapira\`
-  holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `LogLevel`, the address types,
+  holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `Client`, `LogLevel`, the address types,
   `Tls`, the functions — and `Rapira\Exception\` only the exceptions more than one plugin can throw. A plugin's
   own live the same way, in its own `Exception\` sub-namespace — `Http\Exception\HeadAlreadyWrittenError` —
   one rule for where a throwable lives, whichever surface throws it. A refinement of a type is a
@@ -183,11 +207,10 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   either mockable or constructible, and a test never needs the host: a fake `StreamingRequest` returns an
   array-backed `MessageStream`, a fixture `Context` carries a `new Metadata([...])`.
 - The global functions cannot be redeclared per test, so without the extension each stub delegates to an
-  `Internal\Runtime`, whose own answers are the fallbacks: `Classic`, no dispatcher, no worker requests, an
-  `\Error` from the object functions — an empty answer there would read as "no leaks" — and exported
-  spans dropped. A
-  test double extends it and is put in place with `Internal\Double::setRuntime()`; scripted doubles and
-  test tooling live in `rapira/testing`.
+  `Internal\Runtime`, whose own answers are the fallbacks: `Classic`, no dispatcher, no worker requests,
+  no client plugins, an `\Error` from the object functions — an empty answer there would read as "no leaks" —
+  and exported spans dropped. A test double extends it and is put in place with
+  `Internal\Double::setRuntime()`; scripted doubles and test tooling live in `rapira/testing`.
 - The consumer is Rapira's SDK, not application code. Test for any addition: could the SDK compute it
   itself? Then it does not belong here — unless the fact lives in the type system: an SDK can wrap
   `next()` into an iterable value, but only `MessageStream` itself can pass an `iterable` parameter.
@@ -219,6 +242,8 @@ the top of the worker, never a handler's.
 to the native hierarchy, so `instanceof \Error` keeps meaning "your code is wrong" and no second marker is
 needed for it. `NoDispatcherError` and `NotInWorkerModeError` are the same shape: a script asking for a
 dispatcher or for the next request in a mode that does not provide it is wrong by construction.
+`NoClientError` is the configuration counterpart: a script asking for a plugin the host does not run
+cannot recover by retrying.
 
 `WorkDiscardedException` is finalizing a unit the host had already closed — expired deadline, drain, gone
 client, lease lost to another worker. The worker broke no rule, so it is a runtime exception and not an
@@ -231,7 +256,8 @@ getting there at all.
 |---|---|
 | `PluginHandlerConfig`, `create_plugin_handler($config)` | second source of truth for what `rapira.toml` owns |
 | `PluginInterface` above `Dispatcher` | a parent interface is extractable later at zero BC cost |
-| `@template-covariant` generics | native return-type covariance already does this, engine-checked |
+| `@template-covariant` generics | native return-type covariance already does this, engine-checked; `get_client()`'s `@template` is not covariance — its return type follows an argument, which no native type expresses |
+| a name on `get_client()` | selecting a resource is plugin vocabulary; see Rules |
 | `isAlive()` | the exit condition needs one source; `while ($d->isAlive())` around a blocking call is wrong by construction |
 | `concurrency(): int` | blocking is the backpressure; the effective limit is the min of both sides, unexchanged |
 | `inFlight()` as an exit condition | host counts unfinalized units, SDK counts live handlers — different numbers; as a `DispatcherInfo` counter it is fine |
@@ -244,9 +270,10 @@ getting there at all.
 
 ## Open
 
-1. **Non-dispatcher plugins.** A logger richer than `log()` — its own target, its own sink — or a KV
-   client is not a stream of work units and needs a second acquisition path, without bringing back
-   config objects.
+1. **Client compatibility versions.** Which contract version a client was written against, matched to
+   what the plugin implements — attributes on the client's interface are the direction. The interface
+   running in the process is the plugin's own, not the stub's, so the requirement has to live on code
+   built against the stubs.
 2. **Retention paths.** `get_objects()` says what leaked, not what holds it. Answering that is a walk of
    the reference graph from the roots — a separate function with its own cost model.
 3. **A class predicate on `get_objects()`.** `?callable(class-string): bool`, called once per distinct class,
