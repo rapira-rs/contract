@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Rapira\KV\Exception;
+namespace Rapira\Kv\Exception;
 
 use Rapira\Exception\RapiraThrowable;
 
