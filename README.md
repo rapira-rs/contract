@@ -155,7 +155,7 @@ shape, lives beside its stubs:
 
 - [`Rapira\Http`](src/Http/README.md) — the request/response exchange, framing, content coding.
 - [`Rapira\Grpc`](src/Grpc/README.md) — the call and its responder, streams, statuses, metadata.
-- [`Rapira\KV`](src/KV/README.md) — named key-value storages behind one interface.
+- [`Rapira\Kv`](src/Kv/README.md) — named key-value storages behind one interface.
 
 Spans recorded with the OpenTelemetry PHP SDK are exported by the host, under its batching and
 Resource, and a request arrives with the host's sampling decision in its `traceparent`: [`Rapira\OpenTelemetry`](src/OpenTelemetry/README.md).
@@ -179,7 +179,7 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
 - Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
   has one. A client plugin is called into, in every mode: `get_client()` finds it by its own interface,
   which is why exactly one plugin implements each. The facade takes no name — choosing among a plugin's
-  configured resources, `KVClient::storage('cache')`, is the plugin's own vocabulary, and a plugin with
+  configured resources, `KvClient::getStorage('cache')`, is the plugin's own vocabulary, and a plugin with
   no resources has nothing to choose. Interface, not a string, so the result is typed for the caller.
 - Finalization verbs live on the unit and are per-plugin. `Work` carries only the two facts a generic layer
   cannot compute for itself.

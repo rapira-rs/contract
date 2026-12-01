@@ -2,16 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Rapira\KV;
+namespace Rapira\Kv;
 
-use Rapira\KV\Exception\StorageException;
+use Rapira\Kv\Exception\StorageException;
 
 /**
- * One configured key-value storage, whatever its driver. Obtain it from {@see KVClient::storage()}.
+ * One configured key-value storage, whatever its driver. Obtain it from {@see KvClient::getStorage()}.
  *
  * Keys and values are bytes; what a value encodes is the caller's business. The scope — a database
  * number, a key prefix — is configuration: every key here is relative to it, and {@see self::clear()}
  * never reaches past it.
+ *
+ * A TTL bounds a key's life from above: a driver that evicts under memory pressure may drop a key
+ * before it expires, so a stored key can read back as absent at any time.
  *
  * Every call goes to the backend and suspends the fiber it was made from until the backend answers;
  * outside a fiber it blocks the process. A call the backend does not answer within the storage's
@@ -99,16 +102,16 @@ interface Storage
     public function deleteMany(array $keys): void;
 
     /**
-     * Time left before each key expires.
+     * Replace the TTL of $key, leaving its value as it is.
      *
-     * @param list<non-empty-string> $keys
+     * @param non-empty-string $key
+     * @param int<1, max>|null $ttl As in {@see self::set()}.
      *
-     * @return array<array-key, int<0, max>|null> Present keys only, in the order requested:
-     *         microseconds left, or null for a key that never expires.
+     * @return bool False when the key is absent or already expired; nothing is stored then.
      *
      * @throws StorageException
      */
-    public function getTtl(array $keys): array;
+    public function setTtl(string $key, ?int $ttl): bool;
 
     /**
      * Remove every key in this storage's scope.

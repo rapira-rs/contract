@@ -9,7 +9,7 @@ namespace Rapira;
  * Obtain it from {@see get_client()} by the plugin's own interface.
  *
  * ```php
- * $cache = \Rapira\get_client(\Rapira\KV\KVClient::class)->storage('cache');
+ * $cache = \Rapira\get_client(\Rapira\Kv\KvClient::class)->getStorage('cache');
  * ```
  *
  * Each client plugin extends this with its own interface, and exactly one plugin implements each such

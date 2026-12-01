@@ -69,7 +69,7 @@ namespace Rapira {
          *
          * @template T of Client
          *
-         * @param class-string<T> $type The plugin's own interface, such as {@see KV\KVClient}.
+         * @param class-string<T> $type The plugin's own interface, such as {@see Kv\KvClient}.
          *
          * @return T
          *
