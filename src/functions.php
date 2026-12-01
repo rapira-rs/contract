@@ -62,6 +62,25 @@ if (!\function_exists('Rapira\get_version')) {
     }
 
     /**
+     * Get the handle of the client plugin that implements $type.
+     * Returns the same instance for the life of the process.
+     *
+     * Answers in every {@see Mode}: a client plugin is called into, it does not hand out work.
+     *
+     * @template T of Client
+     *
+     * @param class-string<T> $type The plugin's own interface, such as {@see KV\KVClient}.
+     *
+     * @return T
+     *
+     * @throws Exception\NoClientError No loaded plugin implements $type.
+     */
+    function get_client(string $type): Client
+    {
+        return Double::runtime()->client($type);
+    }
+
+    /**
      * Write a diagnostic to Rapira's log under the `app` target.
      *
      * The calling thread writes the record. While the log reader does not read, the call waits, as
