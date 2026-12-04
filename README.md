@@ -5,6 +5,9 @@
 [![Documentation](https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=gitbook&logoColor=white)](https://rapira.rs/docs/)
 [![Sponsor](https://img.shields.io/static/v1?style=for-the-badge&label=&message=Sponsor&logo=githubsponsors&logoColor=white&color=%23EA4AAA)](https://rapira.rs/sponsor/)
 
+[![Psalm Level](https://shepherd.dev/github/rapira-rs/contract/level.svg)](https://shepherd.dev/github/rapira-rs/contract)
+[![Type Coverage](https://shepherd.dev/github/rapira-rs/contract/coverage.svg)](https://shepherd.dev/github/rapira-rs/contract)
+
 </div>
 
 <br />
