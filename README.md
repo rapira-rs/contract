@@ -1,16 +1,37 @@
+<div align="center">
+
 # rapira/contract
 
-PHP-side contract for [Rapira](https://github.com/rapira-rs), a PHP application server written in Rust.
+[![Documentation](https://img.shields.io/badge/Documentation-blue?style=for-the-badge&logo=gitbook&logoColor=white)](https://rapira.rs/docs/)
+[![Sponsor](https://img.shields.io/static/v1?style=for-the-badge&label=&message=Sponsor&logo=githubsponsors&logoColor=white&color=%23EA4AAA)](https://github.com/sponsors/rapira-rs)
+
+</div>
+
+<br />
+
+PHP-side contract for [Rapira](https://rapira.rs/), a PHP application server written in Rust.
 PHP is embedded in the server process — no FastCGI, no sockets, no serialization. This package declares the
 types that boundary speaks; the extension provides the objects.
 
-Requires PHP 8.4 — the extension's floor; the stubs themselves use nothing newer than 8.2. Execution
-modes form a ladder — `Rapira\Mode`, read back at runtime from `get_mode()`: `Classic` boots the
+## Install
+
+```bash
+composer require rapira/contract
+```
+
+[![PHP](https://img.shields.io/packagist/php-v/rapira/contract.svg?style=flat-square&logo=php)](https://packagist.org/packages/rapira/contract)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/rapira/contract.svg?style=flat-square&logo=packagist)](https://packagist.org/packages/rapira/contract)
+[![License](https://img.shields.io/packagist/l/rapira/contract.svg?style=flat-square)](LICENSE.md)
+[![Total Downloads](https://img.shields.io/packagist/dt/rapira/contract.svg?style=flat-square)](https://packagist.org/packages/rapira/contract/stats)
+
+Requires PHP 8.4 — the extension's floor; the stubs themselves use nothing newer than 8.2.
+
+## Contract
+
+Execution modes form a ladder — `Rapira\Mode`, read back at runtime from `get_mode()`: `Classic` boots the
 script per request, `Worker` boots it once and serves requests one after another through the SAPI
 superglobals, `Dispatcher` takes requests as units of work through this contract — one at a time or
 concurrently on fibers. Only `Dispatcher` mode has a dispatcher; everything below lives on that rung.
-
-## Contract
 
 ```php
 namespace Rapira;
