@@ -65,7 +65,7 @@ class Runtime
      */
     public function log(string $message, LogLevel $level, array $context): void
     {
-        \error_log(\json_encode([
+        \error_log((string) \json_encode([
             'level' => $level->name,
             'message' => $message,
             'context' => $context,

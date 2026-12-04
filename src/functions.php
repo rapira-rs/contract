@@ -129,6 +129,9 @@ namespace {
          *
          * @throws \Error Called in {@see \Rapira\Mode::Dispatcher}: there the response belongs to the unit
          *         {@see \Rapira\Dispatcher::receive()} returned, and finalizing that unit is what sends it.
+         *
+         * @psalm-suppress InternalClass, InternalMethod The function belongs to this package; only
+         *                 its name lives in the global namespace.
          */
         function rapira_finish_request(): bool
         {

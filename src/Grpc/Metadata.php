@@ -10,6 +10,8 @@ namespace Rapira\Grpc;
  * which is why $entries is not `array<string, string>`. Both sides hand it out: the request's on
  * {@see Call\Context::$metadata}, the response halves as {@see Responder\ResponseMetadata}
  * snapshots.
+ *
+ * @implements \IteratorAggregate<int|(lowercase-string&non-empty-string), list<string>>
  */
 final readonly class Metadata implements \Countable, \IteratorAggregate
 {
@@ -21,6 +23,8 @@ final readonly class Metadata implements \Countable, \IteratorAggregate
      * @throws \ValueError A key is empty, not lower-case, or not ASCII, or a value under a text key is
      *         not printable ASCII (0x20-0x7E; empty is allowed). `-bin` keys carry any bytes.
      * @throws \TypeError A key does not map to a list of strings.
+     *
+     * @psalm-suppress DocblockTypeContradiction The checks guard callers that ignore the docblock type.
      */
     public function __construct(
         public array $entries = [],
@@ -59,6 +63,7 @@ final readonly class Metadata implements \Countable, \IteratorAggregate
     /**
      * @return int<0, max> Number of distinct keys.
      */
+    #[\Override]
     public function count(): int
     {
         return \count($this->entries);
@@ -67,6 +72,7 @@ final readonly class Metadata implements \Countable, \IteratorAggregate
     /**
      * @return \Iterator<int|(lowercase-string&non-empty-string), list<string>> Over {@see self::$entries}; a canonical decimal key such as `123` is an int.
      */
+    #[\Override]
     public function getIterator(): \Iterator
     {
         return new \ArrayIterator($this->entries);

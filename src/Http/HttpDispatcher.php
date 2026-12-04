@@ -25,9 +25,12 @@ use Rapira\Dispatcher;
  */
 interface HttpDispatcher extends Dispatcher
 {
+    #[\Override]
     public function tryReceive(): ?Exchange;
 
+    #[\Override]
     public function receive(int $timeout = -1): Exchange;
 
+    #[\Override]
     public function getInfo(): HttpDispatcherInfo;
 }

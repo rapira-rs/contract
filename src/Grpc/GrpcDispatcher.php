@@ -46,6 +46,7 @@ interface GrpcDispatcher extends Dispatcher
      *         nothing is available at this moment; the queue may fill again.
      * @throws \Rapira\Exception\ClosedException No more calls will arrive for this app instance.
      */
+    #[\Override]
     public function tryReceive(): UnaryCall|ServerStreamingCall|ClientStreamingCall|BidiStreamingCall|null;
 
     /**
@@ -56,11 +57,13 @@ interface GrpcDispatcher extends Dispatcher
      * @throws \Rapira\Exception\TimeoutException No call became available within $timeout.
      * @throws \Rapira\Exception\ClosedException No more calls will arrive for this app instance.
      */
+    #[\Override]
     public function receive(int $timeout = -1): UnaryCall|ServerStreamingCall|ClientStreamingCall|BidiStreamingCall;
 
     /**
      * Live plugin counters. Observability only — never a control-flow source.
      */
+    #[\Override]
     public function getInfo(): GrpcDispatcherInfo;
 
     /**
