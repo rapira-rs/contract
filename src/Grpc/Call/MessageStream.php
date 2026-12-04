@@ -31,6 +31,8 @@ use Rapira\Grpc\UnaryRequest;
  *
  * Not pulling is the backpressure: the host stops reading the client while nothing here is pulled,
  * and the transport's flow-control window does the rest — there is no unbounded buffer to overrun.
+ *
+ * @extends \IteratorAggregate<mixed, string>
  */
 interface MessageStream extends \IteratorAggregate
 {
@@ -76,5 +78,6 @@ interface MessageStream extends \IteratorAggregate
      *
      * @return \Traversable<mixed, string> Yields messages; keys carry no promise.
      */
+    #[\Override]
     public function getIterator(): \Traversable;
 }
