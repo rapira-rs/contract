@@ -56,13 +56,17 @@ final readonly class Metadata implements \Countable, \IteratorAggregate
         return $this->entries[\strtolower($name)] ?? [];
     }
 
-    /** @return int<0, max> Number of distinct keys. */
+    /**
+     * @return int<0, max> Number of distinct keys.
+     */
     public function count(): int
     {
         return \count($this->entries);
     }
 
-    /** @return \Iterator<int|(lowercase-string&non-empty-string), list<string>> Over {@see self::$entries}; a canonical decimal key such as `123` is an int. */
+    /**
+     * @return \Iterator<int|(lowercase-string&non-empty-string), list<string>> Over {@see self::$entries}; a canonical decimal key such as `123` is an int.
+     */
     public function getIterator(): \Iterator
     {
         return new \ArrayIterator($this->entries);

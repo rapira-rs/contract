@@ -88,9 +88,13 @@ interface ResponseMetadata
      */
     public function addBinaryTrailer(string $name, string $bytes): void;
 
-    /** What has been accumulated so far, headers half. */
+    /**
+     * What has been accumulated so far, headers half.
+     */
     public function headers(): Metadata;
 
-    /** What has been accumulated so far, trailers half. */
+    /**
+     * What has been accumulated so far, trailers half.
+     */
     public function trailers(): Metadata;
 }

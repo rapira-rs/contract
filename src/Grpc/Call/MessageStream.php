@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Rapira\Grpc\Call;
 
 use Rapira\Dispatcher;
-use Rapira\Grpc\StreamingRequest;
-use Rapira\Grpc\UnaryRequest;
 use Rapira\Exception\ClosedException;
 use Rapira\Exception\TimeoutException;
 use Rapira\Exception\WorkDiscardedException;
+use Rapira\Grpc\StreamingRequest;
+use Rapira\Grpc\UnaryRequest;
 
 /**
  * The request messages of one {@see StreamingRequest} call, in arrival order: {@see Dispatcher}
