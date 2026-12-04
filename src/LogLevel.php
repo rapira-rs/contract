@@ -25,6 +25,8 @@ enum LogLevel
     case Info;
     case Debug;
 
-    /** Below `Debug`: per-iteration detail, wire dumps, anything too noisy to leave enabled. */
+    /**
+     * Below `Debug`: per-iteration detail, wire dumps, anything too noisy to leave enabled.
+     */
     case Trace;
 }

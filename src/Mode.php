@@ -31,7 +31,7 @@ enum Mode
 
     /**
      * A long-lived process taking units of work from {@see get_dispatcher()} and answering through
-     * them — an {@see \Rapira\Http\Exchange} for HTTP — instead of the SAPI superglobals. How many
+     * them — an {@see Http\Exchange} for HTTP — instead of the SAPI superglobals. How many
      * run at once is the script's choice: one at a time in a plain loop, or several concurrently,
      * each on its own fiber.
      */

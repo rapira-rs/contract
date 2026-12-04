@@ -21,7 +21,9 @@ namespace Rapira;
  */
 interface Work
 {
-    /** Whether the outcome is committed — by the worker, or by the host on deadline, drain or a gone client. */
+    /**
+     * Whether the outcome is committed — by the worker, or by the host on deadline, drain or a gone client.
+     */
     public function isFinalized(): bool;
 
     /**
