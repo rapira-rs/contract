@@ -1,0 +1,34 @@
+# Changelog
+
+## [0.10.0](https://github.com/rapira-rs/contract/compare/0.9.2...0.10.0) (2026-12-04)
+
+
+### Features
+
+* count and list live objects to find leaks ([#15](https://github.com/rapira-rs/contract/issues/15)) ([23faddc](https://github.com/rapira-rs/contract/commit/23faddc3f29edee7a7e6ec1e72c8c2c51967a6d8))
+
+
+### Bug Fixes
+
+* **grpc:** import MessageStream in StreamingRequest ([#16](https://github.com/rapira-rs/contract/issues/16)) ([8dbd4e3](https://github.com/rapira-rs/contract/commit/8dbd4e37f24bc86faa523aad727535385722205a))
+
+
+### Documentation
+
+* add badges and an install section to the README ([#26](https://github.com/rapira-rs/contract/issues/26)) ([c396942](https://github.com/rapira-rs/contract/commit/c3969420ba26feaba1cdc688a644f57cedad7d71))
+* add Psalm level and type coverage badges ([#30](https://github.com/rapira-rs/contract/issues/30)) ([31e0718](https://github.com/rapira-rs/contract/commit/31e0718c2b0b720848b7d7edb90c10729fa72c1e))
+* add the Rapira logo to the README header ([a02ce1f](https://github.com/rapira-rs/contract/commit/a02ce1fe0796034645cae8210f0ce20ed213a830))
+* **grpc:** keep the REST protocol case as an extension point ([#13](https://github.com/rapira-rs/contract/issues/13)) ([7cad44a](https://github.com/rapira-rs/contract/commit/7cad44a3cc806342c87b5ef433f53d24e73efb55))
+* **grpc:** the first yield fixes the trailers of a successful stream ([#17](https://github.com/rapira-rs/contract/issues/17)) ([0a05851](https://github.com/rapira-rs/contract/commit/0a058519591f3c45bf9a7a47598d4492d477d23f))
+* log() writes the record in the calling thread ([fd8ff17](https://github.com/rapira-rs/contract/commit/fd8ff17584ee9057d61d44e4f1f1a002411d59ae))
+* point the Sponsor badge at rapira.rs/sponsor ([#27](https://github.com/rapira-rs/contract/issues/27)) ([d89dc60](https://github.com/rapira-rs/contract/commit/d89dc6048e589da89b3435524a19203fe9bba676))
+
+
+### Code Refactoring
+
+* analyse the stubs with Psalm ([#29](https://github.com/rapira-rs/contract/issues/29)) ([a562f8e](https://github.com/rapira-rs/contract/commit/a562f8e1030b5e7013a7c17ab73d44549c1b5341))
+
+
+### Miscellaneous
+
+* release 0.10.0 ([f9fb812](https://github.com/rapira-rs/contract/commit/f9fb812d0ee63bc64c63346cbe0001dca3b9e8aa))
