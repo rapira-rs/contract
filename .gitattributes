@@ -1,0 +1,15 @@
+# Normalize line endings; PHP-aware hunk headers in `git diff`.
+* text=auto eol=lf
+*.php diff=php
+
+# Both sides of a conflict here are usually additions.
+/composer.json merge=union
+
+# Keep the published package lean: nothing ships in the dist archive unless re-included below.
+* export-ignore
+/composer.json  -export-ignore
+/README.md      -export-ignore
+/CHANGELOG.md   -export-ignore
+/LICENSE.md     -export-ignore
+/src            -export-ignore
+/src/**         -export-ignore
