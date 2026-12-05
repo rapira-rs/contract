@@ -9,6 +9,7 @@ use Rapira\Exception\NoDispatcherError;
 use Rapira\Exception\NotInWorkerModeError;
 use Rapira\LogLevel;
 use Rapira\Mode;
+use Rapira\OpenTelemetry\Trace\Span;
 
 /**
  * What the `Rapira\*` stub functions answer outside a Rapira process.
@@ -93,6 +94,13 @@ class Runtime
     {
         throw new \Error('Listing objects needs the Rapira extension');
     }
+
+    /**
+     * Drops the span: without the host there is nothing to export it to.
+     *
+     * @see \Rapira\OpenTelemetry\export_span()
+     */
+    public function exportSpan(Span $span): void {}
 
     /**
      * @see \rapira_finish_request()
