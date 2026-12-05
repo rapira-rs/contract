@@ -116,6 +116,57 @@ namespace Rapira {
 
 }
 
+namespace Rapira\OpenTelemetry {
+
+    use Rapira\Internal\Double;
+    use Rapira\OpenTelemetry\Trace\Span;
+
+    if (!\function_exists('Rapira\OpenTelemetry\export_span')) {
+        /**
+         * Hand a finished, sampled span to the host, which batches and exports it with its own spans.
+         *
+         * Never waits and never throws; a span the host has no room for is dropped. The host does not
+         * sample again: the decision was taken when the span started. Nor does it apply its span limits:
+         * the PHP SDK's own limits have already applied. Answers in every mode.
+         *
+         * Spans are exported under the host's Resource, `service.name` included, configured in
+         * `rapira.toml`. `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES` and the resource detectors of the
+         * PHP SDK have no effect on it.
+         *
+         * A span whose trace or span id breaks the format {@see Span} gives is dropped, with a warning in
+         * the host log. An all-zero or malformed parent id makes the span a root, with a warning too. A
+         * malformed `tracestate`, of the span or of a link, is exported as none. An end before the start
+         * and an empty name are exported as they are.
+         *
+         * An invalid UTF-8 sequence in any string — a name, a version, a description, an attribute key
+         * or value — becomes U+FFFD. A value outside its documented type is coerced, never fatal: a
+         * negative time or count becomes 0, trace flags keep their low 8 bits, and an element of
+         * `$events` or `$links` that is not an {@see Trace\Event} or a {@see Trace\Link} is dropped and
+         * counted.
+         *
+         * Attributes — of the span, its events, its links and its scope — are normalized, not rejected:
+         *
+         * - a null value removes the attribute, as setting null does in the OpenTelemetry API;
+         * - an int key becomes its decimal string; an empty key drops the attribute;
+         * - a list of one scalar type stays a list, `[]` included; a list of ints and floats becomes a list
+         *   of floats;
+         * - any other array — a map, a nested structure, a list of mixed types or with a null — becomes a
+         *   JSON string, slashes and unicode unescaped, with a NaN or an infinity inside written as the
+         *   string `"NaN"`, `"Infinity"` or `"-Infinity"`;
+         * - a value that cannot be encoded — an object, a resource, at any depth — drops the attribute;
+         * - keys that coincide once normalized keep the last value, and the others count as dropped.
+         *
+         * An attribute dropped from a span, an event or a link is added to its `$droppedAttributesCount`;
+         * one dropped from the scope, or removed by a null, is not counted. Counts saturate at 2^32 − 1.
+         */
+        function export_span(Span $span): void
+        {
+            Double::runtime()->exportSpan($span);
+        }
+    }
+
+}
+
 namespace {
 
     use Rapira\Internal\Double;
