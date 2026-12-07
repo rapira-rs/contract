@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.11.0](https://github.com/rapira-rs/contract/compare/0.10.0...0.11.0) (2026-12-07)
+
+
+### Features
+
+* export OpenTelemetry spans through the host ([#31](https://github.com/rapira-rs/contract/issues/31)) ([f29c981](https://github.com/rapira-rs/contract/commit/f29c9819d5bbb062e6da032809c31ded20fa6451))
+
+
+### Documentation
+
+* **otel:** fix parentbased_always_off sampling behavior ([#32](https://github.com/rapira-rs/contract/issues/32)) ([6148a3d](https://github.com/rapira-rs/contract/commit/6148a3d38e7fd4c1ae1a0ebacca2e5aaacbfdc90))
+
+
+### Miscellaneous
+
+* release 0.11.0 ([86e69da](https://github.com/rapira-rs/contract/commit/86e69da082dcd1a1663565f601fdea2eab5e5754))
+
 ## [0.10.0](https://github.com/rapira-rs/contract/compare/0.9.2...0.10.0) (2026-12-04)
 
 
