@@ -97,13 +97,13 @@ For a request, the host takes the decision, by the policy in `rapira.toml`, and 
 The decision rides on the request rather than being asked for, so every unit in flight carries its own,
 whichever fiber handles it. The PHP SDK follows it with a parent-based sampler, `OTEL_TRACES_SAMPLER`:
 
-- `parentbased_always_on`, the SDK's default, or `parentbased_traceidratio` fit: both follow the host
-  on a request, and the ratio of the latter applies only to traces PHP starts without one — a console
-  command, a queue consumer without context;
+- `parentbased_always_on` (the SDK's default), `parentbased_always_off`, or `parentbased_traceidratio`
+  fit: each follows the host's decision on a request, and its root sampler applies only to traces
+  PHP starts without a parent, such as a console command or a queue consumer without context;
 - `traceidratio` does not: it samples a second time over the host's decision;
 - `always_on` does not: it exports PHP's spans of a trace the host dropped, under a parent that is
   never exported;
-- `always_off` and `parentbased_always_off` do not: they drop what the host kept.
+- `always_off` does not: it drops what the host kept.
 
 ## Not in the contract
 
