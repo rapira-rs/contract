@@ -138,6 +138,9 @@ the reasoning behind its shape, lives beside its stubs:
 - [`Rapira\Http`](src/Http/README.md) — the request/response exchange, framing, content coding.
 - [`Rapira\Grpc`](src/Grpc/README.md) — the call and its responder, streams, statuses, metadata.
 
+Spans recorded with the OpenTelemetry PHP SDK are exported by the host, under its batching and
+Resource, and a request arrives with the host's sampling decision in its `traceparent`: [`Rapira\OpenTelemetry`](src/OpenTelemetry/README.md).
+
 ## Rules
 
 - PHP pulls, the host never pushes. The loop belongs to userland; without it there is no scheduler, no work
@@ -160,7 +163,8 @@ the reasoning behind its shape, lives beside its stubs:
   listener has no IP and its connecting peer usually no name at all, so "a port exists" is a fact the
   type states — not a zero sentinel carrying two meanings. They live in `Rapira\`: HTTP and gRPC both
   put them on their request shapes, and what plugins share, the root holds.
-- Each plugin owns a first-level namespace: `Rapira\Http`, `Rapira\Grpc`, later `Rapira\Jobs`. `Rapira\`
+- Each plugin owns a first-level namespace: `Rapira\Http`, `Rapira\Grpc`, later `Rapira\Jobs`; so does
+  each standard the host speaks on PHP's behalf, named after it: `Rapira\OpenTelemetry`. `Rapira\`
   holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `LogLevel`, the address types,
   `Tls`, the functions — and `Rapira\Exception\` only the exceptions more than one plugin can throw. A plugin's
   own live the same way, in its own `Exception\` sub-namespace — `Http\Exception\HeadAlreadyWrittenError` —
@@ -180,7 +184,8 @@ the reasoning behind its shape, lives beside its stubs:
   array-backed `MessageStream`, a fixture `Context` carries a `new Metadata([...])`.
 - The global functions cannot be redeclared per test, so without the extension each stub delegates to an
   `Internal\Runtime`, whose own answers are the fallbacks: `Classic`, no dispatcher, no worker requests, an
-  `\Error` from the object functions — an empty answer there would read as "no leaks". A
+  `\Error` from the object functions — an empty answer there would read as "no leaks" — and exported
+  spans dropped. A
   test double extends it and is put in place with `Internal\Double::setRuntime()`; scripted doubles and
   test tooling live in `rapira/testing`.
 - The consumer is Rapira's SDK, not application code. Test for any addition: could the SDK compute it
