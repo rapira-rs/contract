@@ -56,6 +56,7 @@ interface QueueDispatcher extends Dispatcher
      * @return Delivery|null Null means nothing is available at this moment; the queue may fill again.
      * @throws \Rapira\Exception\ClosedException No more deliveries will arrive for this app instance.
      */
+    #[\Override]
     public function tryReceive(): ?Delivery;
 
     /**
@@ -69,11 +70,13 @@ interface QueueDispatcher extends Dispatcher
      * @throws \Rapira\Exception\TimeoutException No delivery became available within $timeout.
      * @throws \Rapira\Exception\ClosedException No more deliveries will arrive for this app instance.
      */
+    #[\Override]
     public function receive(int $timeout = -1): Delivery;
 
     /**
      * Live plugin counters. Observability only — never a control-flow source.
      */
+    #[\Override]
     public function getInfo(): QueueDispatcherInfo;
 
     /**

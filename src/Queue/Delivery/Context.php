@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Rapira\Queue\Delivery;
 
 use Rapira\Queue\Delivery;
-use Rapira\Queue\Delivery\Origin;
 use Rapira\Queue\QueueDispatcher;
 
 /**

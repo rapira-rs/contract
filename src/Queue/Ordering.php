@@ -19,7 +19,9 @@ namespace Rapira\Queue;
  */
 enum Ordering: string
 {
-    /** No promise. Deliveries run in parallel, and the host holds nothing back behind a retry. */
+    /**
+     * No promise. Deliveries run in parallel, and the host holds nothing back behind a retry.
+     */
     case Unordered = 'unordered';
 
     /**
@@ -35,6 +37,8 @@ enum Ordering: string
      */
     case PerPartition = 'per-partition';
 
-    /** In order across the whole pipeline: one delivery in flight at a time on this host. */
+    /**
+     * In order across the whole pipeline: one delivery in flight at a time on this host.
+     */
     case Total = 'total';
 }

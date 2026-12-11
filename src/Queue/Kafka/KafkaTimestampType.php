@@ -10,9 +10,13 @@ namespace Rapira\Queue\Kafka;
  */
 enum KafkaTimestampType
 {
-    /** Set by the producer when it created the record — or by the producer's client, if it set none. */
+    /**
+     * Set by the producer when it created the record — or by the producer's client, if it set none.
+     */
     case CreateTime;
 
-    /** Set by the broker when it appended the record to the log; whatever the producer set is replaced. */
+    /**
+     * Set by the broker when it appended the record to the log; whatever the producer set is replaced.
+     */
     case LogAppendTime;
 }

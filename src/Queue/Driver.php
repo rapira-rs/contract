@@ -22,24 +22,38 @@ enum Driver: string
      */
     case RabbitMqStream = 'rabbitmq-stream';
 
-    /** A consumer group or a share group. Origin: {@see Kafka\KafkaOrigin}. */
+    /**
+     * A consumer group or a share group. Origin: {@see Kafka\KafkaOrigin}.
+     */
     case Kafka = 'kafka';
 
-    /** NATS core subscriptions, queue groups included: no persistence, no acknowledgement. Origin: {@see Nats\NatsOrigin}. */
+    /**
+     * NATS core subscriptions, queue groups included: no persistence, no acknowledgement. Origin: {@see Nats\NatsOrigin}.
+     */
     case Nats = 'nats';
 
-    /** A NATS JetStream consumer. Origin: {@see Nats\JetStreamOrigin}. */
+    /**
+     * A NATS JetStream consumer. Origin: {@see Nats\JetStreamOrigin}.
+     */
     case JetStream = 'jetstream';
 
-    /** A Redis stream read through a consumer group. Origin: {@see Redis\RedisStreamOrigin}. */
+    /**
+     * A Redis stream read through a consumer group. Origin: {@see Redis\RedisStreamOrigin}.
+     */
     case RedisStream = 'redis-stream';
 
-    /** A Redis list, moved to a processing list while held. No origin. */
+    /**
+     * A Redis list, moved to a processing list while held. No origin.
+     */
     case RedisList = 'redis-list';
 
-    /** Standard and FIFO queues. Origin: {@see Sqs\SqsOrigin}. */
+    /**
+     * Standard and FIFO queues. Origin: {@see Sqs\SqsOrigin}.
+     */
     case Sqs = 'sqs';
 
-    /** In the host process: lost on restart, no origin. */
+    /**
+     * In the host process: lost on restart, no origin.
+     */
     case Memory = 'memory';
 }

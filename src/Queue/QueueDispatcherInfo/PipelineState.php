@@ -23,7 +23,9 @@ enum PipelineState
      */
     case Idle;
 
-    /** The connection or the subscription is lost — a broker cancel, a closed channel — and the host is restoring it. */
+    /**
+     * The connection or the subscription is lost — a broker cancel, a closed channel — and the host is restoring it.
+     */
     case Reconnecting;
 
     /**
