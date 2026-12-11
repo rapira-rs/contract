@@ -181,11 +181,10 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
   streaming drain, `Future::await()` — and never names a scheduler.
 - Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
-  has one. A client plugin is called into, in every mode, and its namespace has a `get_client()` of its
-  own — `Kv\get_client()` — typed natively by the plugin's interface, as `OpenTelemetry\export_span()`
-  lives in the namespace of what it serves. The function takes no name — choosing among a plugin's
-  configured resources, `KvClient::getStorage('cache')`, is the plugin's own vocabulary, and a plugin with
-  no resources has nothing to choose.
+  has one. A client plugin is called into, in every mode, and hands out its handle from a `get_client()`
+  in its own namespace — `Kv\get_client(): KvClient`. The function takes no name: choosing among a
+  plugin's configured resources, `KvClient::getStorage('cache')`, is the plugin's own vocabulary, and a
+  plugin with no resources has nothing to choose.
 - A call that reaches a backend returns a `Future` and does not wait: sending and collecting are two
   steps, so independent operations overlap without fibers. The host keeps no order between operations
   nobody has awaited — they may run on different connections — so code that reads its own write
@@ -265,10 +264,9 @@ getting there at all.
 | Omitted | Why |
 |---|---|
 | `PluginHandlerConfig`, `create_plugin_handler($config)` | second source of truth for what `rapira.toml` owns |
-| `PluginInterface` above `Dispatcher` | a parent interface is extractable later at zero BC cost |
+| `PluginInterface` above `Dispatcher`, a `Client` above every client plugin's handle | a parent interface is extractable later at zero BC cost; a handle's plugin identity tells the caller nothing it did not know when it chose the function |
 | `@template-covariant` generics | native return-type covariance already does this, engine-checked; `Future<T>` is the exception — no native type carries what `await()` returns |
 | one `Rapira\get_client(class-string)` for every client plugin | its result is typed only through `@template`, and finding a plugin by interface needs one plugin per interface as a rule; a function per plugin is typed natively and needs no rule |
-| a `Client` interface above every client plugin's | with a function per plugin nothing is typed by it, and plugin identity tells the caller nothing it did not know when it chose the function; a parent interface is extractable later at zero BC cost |
 | a name on a plugin's `get_client()` | selecting a resource is plugin vocabulary; see Rules |
 | `then()` and callbacks on `Future` | the host never pushes; continuations are the SDK's, built on `isComplete()` and `await()` |
 | `cancel()` on `Future` | a sent write cannot be recalled, and "cancelled if not yet sent" adds a third outcome to every operation |
