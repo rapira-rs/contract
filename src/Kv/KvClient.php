@@ -25,7 +25,7 @@ interface KvClient
      *
      * @throws NoStorageError Nothing is configured under $name.
      */
-    public function getStorage(string $name): Storage;
+    public function getStorage(string $name): KvStorage;
 
     /**
      * @return list<non-empty-string> Every configured storage, in configuration order.

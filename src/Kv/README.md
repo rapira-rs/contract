@@ -16,14 +16,14 @@ function get_client(): KvClient {}
 interface KvClient
 {
     /** Throws Exception\NoStorageError for a name `rapira.toml` does not configure. */
-    public function getStorage(string $name): Storage;
+    public function getStorage(string $name): KvStorage;
 
     /** @return list<non-empty-string> */
     public function getStorageNames(): array;
 }
 
 /** Every call suspends the calling fiber until the backend answers. Throws Exception\StorageException. */
-interface Storage
+interface KvStorage
 {
     public function name(): string;
 
@@ -80,8 +80,8 @@ $cache = \Rapira\Kv\get_client()->getStorage('cache');
   them the same way, by falling through to the source. A timeout is not the shared
   `TimeoutException`: that one is a routine "nothing arrived", this is a failure.
 - **Driver extensions are subinterfaces.** A field or a verb one driver alone has goes on an interface
-  under the driver's namespace — `Kv\Redis\RedisStorage extends Storage` — and the storage object
-  implements it. Code reaches it with `instanceof`; `getStorage()` keeps returning `Storage`. Behaviour
+  under the driver's namespace — `Kv\Redis\RedisStorage extends KvStorage` — and the storage object
+  implements it. Code reaches it with `instanceof`; `getStorage()` keeps returning `KvStorage`. Behaviour
   several drivers share is an axis — an interface named for what it does, not for a driver.
 
 ## Not in the contract
@@ -91,13 +91,13 @@ $cache = \Rapira\Kv\get_client()->getStorage('cache');
 | Serializers | the SDK can do it itself; the host never reads values |
 | `$default` on `get()` | `?? $default` |
 | `DateInterval`, absolute expiry | the SDK converts; absolute time needs agreeing clocks |
-| A `Driver` enum on `Storage` | code that cares about the driver cares about its interface, which `instanceof` answers |
+| A `Driver` enum on `KvStorage` | code that cares about the driver cares about its interface, which `instanceof` answers |
 | `getTtl()` | see Shape; returns as an axis once a caller needs it |
-| `getOrSet(callable)` | the host would call back into PHP mid-call; the SDK builds it — early expiration on `Storage` alone, single-flight on the atomic axis below |
+| `getOrSet(callable)` | the host would call back into PHP mid-call; the SDK builds it — early expiration on `KvStorage` alone, single-flight on the atomic axis below |
 | `Kv\get_storage($name)` | a second acquisition path; `get_client()` hands out the plugin, the plugin finds its resources |
 
 ## Open
 
 1. **Atomic operations.** Set-if-absent, increment, compare-and-swap — the SDK cannot build any of them
-   without a race. A candidate axis: `AtomicStorage extends Storage`, implemented by drivers that can.
+   without a race. A candidate axis: `AtomicStorage extends KvStorage`, implemented by drivers that can.
    Set-if-absent and compare-and-delete are enough for a lock-based `getOrSet` in the SDK.

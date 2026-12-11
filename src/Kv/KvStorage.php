@@ -24,7 +24,7 @@ use Rapira\Kv\Exception\StorageException;
  * Results keyed by storage key are PHP arrays, so a key spelled as a canonical decimal integer comes
  * back as an `int` array key; `(string)` restores it exactly.
  */
-interface Storage
+interface KvStorage
 {
     /**
      * The storage's name in `rapira.toml`.
