@@ -43,29 +43,25 @@ interface Dispatcher
     /**
      * Take a unit of work if one is available right now. Never blocks.
      *
-     * @return Work|null Null means nothing is available at this moment; the queue may fill again.
+     * @return Work|null Returns null if no unit is ready or the worker holds 128 unfinished units.
      * @throws ClosedException No more work will arrive for this app instance.
-     * @throws \Error The current host holds one unit per worker, and that unit is unfinalized.
      */
     public function tryReceive(): ?Work;
 
     /**
      * Wait up to $timeout for the next unit of work.
      *
-     * Waiting suspends the fiber it was called from, not the thread: other fibers keep running and
-     * the call resumes when work arrives. Called outside a fiber it blocks the process, since the
-     * main context cannot be suspended.
+     * A wait blocks the worker thread, even inside a fiber. Use {@see self::tryReceive()}
+     * if other fibers on this worker must continue to run.
      *
-     * While the worker holds as many units as its pool allows, the call waits: backpressure, not an
-     * error. Finalization verbs live on the returned unit and are plugin-specific.
+     * A worker can hold up to 128 unfinished units. Finalize a unit to make room for another.
+     * A stop or app restart takes priority over this limit.
      *
-     * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 does not wait at
-     *        all and throws {@see TimeoutException} at once when nothing is available — unlike
-     *        {@see self::tryReceive()}, which returns null for that.
-     * @throws TimeoutException No work became available within $timeout.
+     * @param int<-1, max> $timeout Time in microseconds. Use -1 to wait indefinitely or 0 to return immediately.
+     * @throws TimeoutException No unit became available in time, or $timeout is zero at the limit.
      * @throws ClosedException No more work will arrive for this app instance. A stop or an app
      *         restart throws it into a call that is already waiting.
-     * @throws \Error The current host holds one unit per worker, and that unit is unfinalized.
+     * @throws \Error The worker holds 128 unfinished units and $timeout is not zero.
      */
     public function receive(int $timeout = -1): Work;
 

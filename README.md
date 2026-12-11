@@ -171,15 +171,13 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
 - Config flows TOML → host → PHP. PHP discovers what it serves and never parameterizes a plugin.
 - One spelling per fact: `null` is "nothing at this moment", `ClosedException` is "no more work for this
   app instance", `TimeoutException` is "the wait elapsed". No value carries two meanings.
-- At capacity `receive()` waits and `tryReceive()` returns null — backpressure, not an error. Same
-  behaviour at one unit in flight and at N.
-- The current host holds one unit per worker at a time: `receive()` and `tryReceive()` throw `\Error`
-  while that unit is unfinalized, and a wait blocks the thread. Several units in flight, with waits
-  that suspend the fiber, is the target; an SDK must not depend on it yet.
-- Waiting suspends the calling fiber, not the thread; outside a fiber it blocks the process, because the
-  main context cannot be suspended. Who resumes a suspended fiber is the PHP wrapper's business, never
-  this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
-  streaming drain, `Future::await()` — and never names a scheduler.
+- Each dispatcher worker can hold up to 128 unfinished units. Finalize a unit to make room for the
+  next one. At the limit, `tryReceive()` returns `null`, `receive(0)` throws `TimeoutException` and
+  `receive()` with a nonzero timeout throws `\Error` immediately.
+- A stop or app restart takes priority over the limit. Both methods throw `ClosedException` when
+  the app instance can receive no more work.
+- A blocking `receive()` waits on the worker thread, even inside a fiber. Use `tryReceive()` if other
+  fibers on the worker must continue to run. The PHP application controls the scheduler.
 - Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
   has one. A client plugin is called into, in every mode, and hands out its handle from a `get_client()`
   in its own namespace — `Kv\get_client(): KvClient`. The function takes no name: choosing among a
