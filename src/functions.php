@@ -167,6 +167,26 @@ namespace Rapira\OpenTelemetry {
 
 }
 
+namespace Rapira\Kv {
+
+    use Rapira\Internal\Double;
+
+    if (!\function_exists('Rapira\Kv\get_client')) {
+        /**
+         * Get the KV plugin's handle. Returns the same instance for the life of the process.
+         *
+         * Answers in every {@see \Rapira\Mode}: a client plugin is called into, it does not hand out work.
+         *
+         * @throws \Rapira\Exception\NoClientError The host does not run the KV plugin.
+         */
+        function get_client(): KvClient
+        {
+            return Double::runtime()->kvClient();
+        }
+    }
+
+}
+
 namespace {
 
     use Rapira\Internal\Double;

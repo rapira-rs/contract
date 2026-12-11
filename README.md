@@ -153,11 +153,13 @@ final readonly class UnixAddress
 }
 ```
 
-Plugins narrow `receive()` natively and add their own finalization verbs. Each plugin's surface, and
-the reasoning behind its shape, lives beside its stubs:
+Dispatcher plugins narrow `receive()` natively and add their own finalization verbs; a client plugin
+declares its own interface with the verbs PHP calls it with and hands it out from a `get_client()` of its
+own. Each plugin's surface, and the reasoning behind its shape, lives beside its stubs:
 
 - [`Rapira\Http`](src/Http/README.md) — the request/response exchange, framing, content coding.
 - [`Rapira\Grpc`](src/Grpc/README.md) — the call and its responder, streams, statuses, metadata.
+- [`Rapira\Kv`](src/Kv/README.md) — named key-value storages behind one interface.
 
 Spans recorded with the OpenTelemetry PHP SDK are exported by the host, under its batching and
 Resource, and a request arrives with the host's sampling decision in its `traceparent`: [`Rapira\OpenTelemetry`](src/OpenTelemetry/README.md).
@@ -178,6 +180,11 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   main context cannot be suspended. Who resumes a suspended fiber is the PHP wrapper's business, never
   this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
   streaming drain, `Future::await()` — and never names a scheduler.
+- Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
+  has one. A client plugin is called into, in every mode, and hands out its handle from a `get_client()`
+  in its own namespace — `Kv\get_client(): KvClient`. The function takes no name: choosing among a
+  plugin's configured resources, `KvClient::getStorage('cache')`, is the plugin's own vocabulary, and a
+  plugin with no resources has nothing to choose.
 - A call that reaches a backend returns a `Future` and does not wait: sending and collecting are two
   steps, so independent operations overlap without fibers. The host keeps no order between operations
   nobody has awaited — they may run on different connections — so code that reads its own write
@@ -209,11 +216,10 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   either mockable or constructible, and a test never needs the host: a fake `StreamingRequest` returns an
   array-backed `MessageStream`, a fixture `Context` carries a `new Metadata([...])`.
 - The global functions cannot be redeclared per test, so without the extension each stub delegates to an
-  `Internal\Runtime`, whose own answers are the fallbacks: `Classic`, no dispatcher, no worker requests, an
-  `\Error` from the object functions — an empty answer there would read as "no leaks" — and exported
-  spans dropped. A
-  test double extends it and is put in place with `Internal\Double::setRuntime()`; scripted doubles and
-  test tooling live in `rapira/testing`.
+  `Internal\Runtime`, whose own answers are the fallbacks: `Classic`, no dispatcher, no worker requests,
+  no client plugins, an `\Error` from the object functions — an empty answer there would read as "no leaks" —
+  and exported spans dropped. A test double extends it and is put in place with
+  `Internal\Double::setRuntime()`; scripted doubles and test tooling live in `rapira/testing`.
 - The consumer is Rapira's SDK, not application code. Test for any addition: could the SDK compute it
   itself? Then it does not belong here — unless the fact lives in the type system: an SDK can wrap
   `next()` into an iterable value, but only `MessageStream` itself can pass an `iterable` parameter.
@@ -245,6 +251,8 @@ the top of the worker, never a handler's.
 to the native hierarchy, so `instanceof \Error` keeps meaning "your code is wrong" and no second marker is
 needed for it. `NoDispatcherError` and `NotInWorkerModeError` are the same shape: a script asking for a
 dispatcher or for the next request in a mode that does not provide it is wrong by construction.
+`NoClientError` is the configuration counterpart: a script calling the `get_client()` of a plugin the
+host does not run cannot recover by retrying.
 
 `WorkDiscardedException` is finalizing a unit the host had already closed — expired deadline, drain, gone
 client, lease lost to another worker. The worker broke no rule, so it is a runtime exception and not an
@@ -256,8 +264,10 @@ getting there at all.
 | Omitted | Why |
 |---|---|
 | `PluginHandlerConfig`, `create_plugin_handler($config)` | second source of truth for what `rapira.toml` owns |
-| `PluginInterface` above `Dispatcher` | a parent interface is extractable later at zero BC cost |
+| `PluginInterface` above `Dispatcher`, a `Client` above every client plugin's handle | a parent interface is extractable later at zero BC cost; a handle's plugin identity tells the caller nothing it did not know when it chose the function |
 | `@template-covariant` generics | native return-type covariance already does this, engine-checked; `Future<T>` is the exception — no native type carries what `await()` returns |
+| one `Rapira\get_client(class-string)` for every client plugin | its result is typed only through `@template`, and finding a plugin by interface needs one plugin per interface as a rule; a function per plugin is typed natively and needs no rule |
+| a name on a plugin's `get_client()` | selecting a resource is plugin vocabulary; see Rules |
 | `then()` and callbacks on `Future` | the host never pushes; continuations are the SDK's, built on `isComplete()` and `await()` |
 | `cancel()` on `Future` | a sent write cannot be recalled, and "cancelled if not yet sent" adds a third outcome to every operation |
 | `tryGet(): ?T` on `Future` | for a `Future<string\|null>` null would mean both "not yet" and "no value"; `isComplete()` then `await()` says it once |
@@ -275,9 +285,10 @@ getting there at all.
 
 ## Open
 
-1. **Non-dispatcher plugins.** A logger richer than `log()` — its own target, its own sink — or a KV
-   client is not a stream of work units and needs a second acquisition path, without bringing back
-   config objects.
+1. **Client compatibility versions.** Which contract version a client was written against, matched to
+   what the plugin implements — attributes on the client's interface are the direction. The interface
+   running in the process is the plugin's own, not the stub's, so the requirement has to live on code
+   built against the stubs.
 2. **Retention paths.** `get_objects()` says what leaked, not what holds it. Answering that is a walk of
    the reference graph from the roots — a separate function with its own cost model.
 3. **A class predicate on `get_objects()`.** `?callable(class-string): bool`, called once per distinct class,

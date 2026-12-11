@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Rapira\Internal;
 
 use Rapira\Dispatcher;
+use Rapira\Exception\NoClientError;
 use Rapira\Exception\NoDispatcherError;
 use Rapira\Exception\NotInWorkerModeError;
+use Rapira\Kv\KvClient;
 use Rapira\LogLevel;
 use Rapira\Mode;
 use Rapira\OpenTelemetry\Trace\Span;
@@ -15,8 +17,8 @@ use Rapira\OpenTelemetry\Trace\Span;
  * What the `Rapira\*` stub functions answer outside a Rapira process.
  *
  * Every method backs the function of the same meaning. This class answers as a process the host never
- * launched: {@see Mode::Classic}, no worker requests, no dispatcher, no object store to read — an empty
- * answer would pass for "nothing leaks". A test double extends it and is put
+ * launched: {@see Mode::Classic}, no worker requests, no dispatcher, no client plugins, no object store to
+ * read — an empty answer would pass for "nothing leaks". A test double extends it and is put
  * in place with {@see Double::setRuntime()}.
  *
  * @internal Extended by `rapira/testing`; tests go through its doubles.
@@ -57,6 +59,14 @@ class Runtime
     public function dispatcher(): Dispatcher
     {
         throw new NoDispatcherError('Dispatcher is only available in Mode::Dispatcher');
+    }
+
+    /**
+     * @see \Rapira\Kv\get_client()
+     */
+    public function kvClient(): KvClient
+    {
+        throw new NoClientError('The KV plugin is not available outside a Rapira process');
     }
 
     /**
