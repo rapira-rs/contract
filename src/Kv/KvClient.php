@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Rapira\Kv;
 
-use Rapira\Client;
 use Rapira\Kv\Exception\NoStorageError;
 
 /**
@@ -17,7 +16,7 @@ use Rapira\Kv\Exception\NoStorageError;
  * $cache->set('user:42', $payload, 300_000_000);
  * ```
  */
-interface KvClient extends Client
+interface KvClient
 {
     /**
      * The storage configured under $name. Same instance for the life of the process.

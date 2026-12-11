@@ -1,6 +1,6 @@
 # Rapira contract — Kv
 
-The shared core — `Client`, `NoClientError`, the rules every plugin obeys — lives in the
+The shared core — `NoClientError`, the rules every plugin obeys — lives in the
 [package README](../../README.md); this file holds only what is the KV plugin's own.
 
 Host-side one plugin owns every key-value storage configured under `kv` in `rapira.toml`, each with its
@@ -13,7 +13,7 @@ namespace Rapira\Kv;
 /** In every mode. Throws \Rapira\Exception\NoClientError when the host does not run the plugin. */
 function get_client(): KvClient {}
 
-interface KvClient extends \Rapira\Client
+interface KvClient
 {
     /** Throws Exception\NoStorageError for a name `rapira.toml` does not configure. */
     public function getStorage(string $name): Storage;

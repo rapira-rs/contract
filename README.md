@@ -114,13 +114,6 @@ interface DispatcherInfo
     public function activeCount(): int;
 }
 
-/** A plugin this process calls into, as handed out by the plugin's own `get_client()`. */
-interface Client
-{
-    /** Plugin identity: "kv"... */
-    public function name(): string;
-}
-
 /** The two arms of an address: a port exists exactly when the endpoint is an IP one. Shared, since
  *  every plugin that names a peer names it the same way. */
 final readonly class InetAddress
@@ -139,9 +132,9 @@ final readonly class UnixAddress
 }
 ```
 
-Dispatcher plugins narrow `receive()` natively and add their own finalization verbs; client plugins
-extend `Client` with the verbs PHP calls them with and hand it out from a `get_client()` of their own. Each plugin's surface, and the reasoning behind its
-shape, lives beside its stubs:
+Dispatcher plugins narrow `receive()` natively and add their own finalization verbs; a client plugin
+declares its own interface with the verbs PHP calls it with and hands it out from a `get_client()` of its
+own. Each plugin's surface, and the reasoning behind its shape, lives beside its stubs:
 
 - [`Rapira\Http`](src/Http/README.md) — the request/response exchange, framing, content coding.
 - [`Rapira\Grpc`](src/Grpc/README.md) — the call and its responder, streams, statuses, metadata.
@@ -180,7 +173,7 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   put them on their request shapes, and what plugins share, the root holds.
 - Each plugin owns a first-level namespace: `Rapira\Http`, `Rapira\Grpc`, later `Rapira\Jobs`; so does
   each standard the host speaks on PHP's behalf, named after it: `Rapira\OpenTelemetry`. `Rapira\`
-  holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `Client`, `LogLevel`, the address types,
+  holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `LogLevel`, the address types,
   `Tls`, the functions — and `Rapira\Exception\` only the exceptions more than one plugin can throw. A plugin's
   own live the same way, in its own `Exception\` sub-namespace — `Http\Exception\HeadAlreadyWrittenError` —
   one rule for where a throwable lives, whichever surface throws it. A refinement of a type is a
@@ -249,6 +242,7 @@ getting there at all.
 | `PluginInterface` above `Dispatcher` | a parent interface is extractable later at zero BC cost |
 | `@template-covariant` generics | native return-type covariance already does this, engine-checked |
 | one `Rapira\get_client(class-string)` for every client plugin | its result is typed only through `@template`, and finding a plugin by interface needs one plugin per interface as a rule; a function per plugin is typed natively and needs no rule |
+| a `Client` interface above every client plugin's | with a function per plugin nothing is typed by it, and plugin identity tells the caller nothing it did not know when it chose the function; a parent interface is extractable later at zero BC cost |
 | a name on a plugin's `get_client()` | selecting a resource is plugin vocabulary; see Rules |
 | `isAlive()` | the exit condition needs one source; `while ($d->isAlive())` around a blocking call is wrong by construction |
 | `concurrency(): int` | blocking is the backpressure; the effective limit is the min of both sides, unexchanged |
