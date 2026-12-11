@@ -49,16 +49,6 @@ namespace Rapira;
 /** Throws Exception\NoDispatcherError outside Dispatcher mode. Same instance for the life of the process. */
 function get_dispatcher(): Dispatcher {}
 
-/**
- * The client plugin implementing $type, in every mode. Same instance for the life of the process.
- * Throws Exception\NoClientError when no loaded plugin implements it.
- *
- * @template T of Client
- * @param class-string<T> $type
- * @return T
- */
-function get_client(string $type): Client {}
-
 /** The mode the host launched this process in. Fixed for the life of the process. */
 function get_mode(): Mode {}
 
@@ -124,7 +114,7 @@ interface DispatcherInfo
     public function activeCount(): int;
 }
 
-/** A plugin this process calls into. Each client plugin extends it with exactly one interface of its own. */
+/** A plugin this process calls into, as handed out by the plugin's own `get_client()`. */
 interface Client
 {
     /** Plugin identity: "kv"... */
@@ -150,7 +140,7 @@ final readonly class UnixAddress
 ```
 
 Dispatcher plugins narrow `receive()` natively and add their own finalization verbs; client plugins
-extend `Client` with the verbs PHP calls them with. Each plugin's surface, and the reasoning behind its
+extend `Client` with the verbs PHP calls them with and hand it out from a `get_client()` of their own. Each plugin's surface, and the reasoning behind its
 shape, lives beside its stubs:
 
 - [`Rapira\Http`](src/Http/README.md) — the request/response exchange, framing, content coding.
@@ -177,10 +167,11 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
   streaming drain — and never names a scheduler.
 - Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
-  has one. A client plugin is called into, in every mode: `get_client()` finds it by its own interface,
-  which is why exactly one plugin implements each. The facade takes no name — choosing among a plugin's
+  has one. A client plugin is called into, in every mode, and its namespace has a `get_client()` of its
+  own — `Kv\get_client()` — typed natively by the plugin's interface, as `OpenTelemetry\export_span()`
+  lives in the namespace of what it serves. The function takes no name — choosing among a plugin's
   configured resources, `KvClient::getStorage('cache')`, is the plugin's own vocabulary, and a plugin with
-  no resources has nothing to choose. Interface, not a string, so the result is typed for the caller.
+  no resources has nothing to choose.
 - Finalization verbs live on the unit and are per-plugin. `Work` carries only the two facts a generic layer
   cannot compute for itself.
 - Addresses are the union `InetAddress|UnixAddress`, mirroring Pingora's own `SocketAddr`: a unix
@@ -242,8 +233,8 @@ the top of the worker, never a handler's.
 to the native hierarchy, so `instanceof \Error` keeps meaning "your code is wrong" and no second marker is
 needed for it. `NoDispatcherError` and `NotInWorkerModeError` are the same shape: a script asking for a
 dispatcher or for the next request in a mode that does not provide it is wrong by construction.
-`NoClientError` is the configuration counterpart: a script asking for a plugin the host does not run
-cannot recover by retrying.
+`NoClientError` is the configuration counterpart: a script calling the `get_client()` of a plugin the
+host does not run cannot recover by retrying.
 
 `WorkDiscardedException` is finalizing a unit the host had already closed — expired deadline, drain, gone
 client, lease lost to another worker. The worker broke no rule, so it is a runtime exception and not an
@@ -256,8 +247,9 @@ getting there at all.
 |---|---|
 | `PluginHandlerConfig`, `create_plugin_handler($config)` | second source of truth for what `rapira.toml` owns |
 | `PluginInterface` above `Dispatcher` | a parent interface is extractable later at zero BC cost |
-| `@template-covariant` generics | native return-type covariance already does this, engine-checked; `get_client()`'s `@template` is not covariance — its return type follows an argument, which no native type expresses |
-| a name on `get_client()` | selecting a resource is plugin vocabulary; see Rules |
+| `@template-covariant` generics | native return-type covariance already does this, engine-checked |
+| one `Rapira\get_client(class-string)` for every client plugin | its result is typed only through `@template`, and finding a plugin by interface needs one plugin per interface as a rule; a function per plugin is typed natively and needs no rule |
+| a name on a plugin's `get_client()` | selecting a resource is plugin vocabulary; see Rules |
 | `isAlive()` | the exit condition needs one source; `while ($d->isAlive())` around a blocking call is wrong by construction |
 | `concurrency(): int` | blocking is the backpressure; the effective limit is the min of both sides, unexchanged |
 | `inFlight()` as an exit condition | host counts unfinalized units, SDK counts live handlers — different numbers; as a `DispatcherInfo` counter it is fine |

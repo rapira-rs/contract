@@ -9,10 +9,10 @@ use Rapira\Kv\Exception\NoStorageError;
 
 /**
  * The KV plugin's handle: the storages configured under the `kv` section of `rapira.toml`. Obtain it
- * from {@see \Rapira\get_client()}.
+ * from {@see get_client()}.
  *
  * ```php
- * $cache = \Rapira\get_client(KvClient::class)->getStorage('cache');
+ * $cache = \Rapira\Kv\get_client()->getStorage('cache');
  *
  * $cache->set('user:42', $payload, 300_000_000);
  * ```

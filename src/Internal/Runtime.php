@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Rapira\Internal;
 
-use Rapira\Client;
 use Rapira\Dispatcher;
 use Rapira\Exception\NoClientError;
 use Rapira\Exception\NoDispatcherError;
 use Rapira\Exception\NotInWorkerModeError;
+use Rapira\Kv\KvClient;
 use Rapira\LogLevel;
 use Rapira\Mode;
 use Rapira\OpenTelemetry\Trace\Span;
@@ -62,17 +62,11 @@ class Runtime
     }
 
     /**
-     * @see \Rapira\get_client()
-     *
-     * @template T of Client
-     *
-     * @param class-string<T> $type
-     *
-     * @return T
+     * @see \Rapira\Kv\get_client()
      */
-    public function client(string $type): Client
+    public function kvClient(): KvClient
     {
-        throw new NoClientError(\sprintf('No plugin implements %s outside a Rapira process', $type));
+        throw new NoClientError('The KV plugin is not available outside a Rapira process');
     }
 
     /**

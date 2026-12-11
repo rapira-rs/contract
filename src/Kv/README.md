@@ -1,6 +1,6 @@
 # Rapira contract — Kv
 
-The shared core — `Client`, `get_client()`, the rules every plugin obeys — lives in the
+The shared core — `Client`, `NoClientError`, the rules every plugin obeys — lives in the
 [package README](../../README.md); this file holds only what is the KV plugin's own.
 
 Host-side one plugin owns every key-value storage configured under `kv` in `rapira.toml`, each with its
@@ -9,6 +9,9 @@ name: one interface whatever the driver.
 
 ```php
 namespace Rapira\Kv;
+
+/** In every mode. Throws \Rapira\Exception\NoClientError when the host does not run the plugin. */
+function get_client(): KvClient {}
 
 interface KvClient extends \Rapira\Client
 {
@@ -51,15 +54,13 @@ interface Storage
 ```
 
 ```php
-$cache = \Rapira\get_client(KvClient::class)->getStorage('cache');
+$cache = \Rapira\Kv\get_client()->getStorage('cache');
 ```
 
 ## Shape
 
-- **Two steps to a storage.** `get_client()` finds a plugin by its interface; which of its resources to
-  use is plugin vocabulary, so the storage name goes to `KvClient::getStorage()`, not to the facade.
-  `KvClient` is what the facade hands out, `Storage` is what the handle hands out — asking the facade
-  for `Storage` is a `NoClientError`.
+- **Two steps to a storage.** `get_client()` hands out the plugin; which of its resources to use is
+  plugin vocabulary, so the storage name goes to `KvClient::getStorage()`, not to the function.
 - **Bytes in, bytes out.** Values are `string`. Serialization, encryption and compression are the SDK's:
   it can do all of them itself, and the host never needs to read a value.
 - **Not PSR-16.** PSR-16 wants `mixed` values, a `$default`, `DateInterval` TTLs and its own exception
@@ -93,7 +94,7 @@ $cache = \Rapira\get_client(KvClient::class)->getStorage('cache');
 | A `Driver` enum on `Storage` | code that cares about the driver cares about its interface, which `instanceof` answers |
 | `getTtl()` | see Shape; returns as an axis once a caller needs it |
 | `getOrSet(callable)` | the host would call back into PHP mid-call; the SDK builds it — early expiration on `Storage` alone, single-flight on the atomic axis below |
-| `get_storage($name)` as a global function | a second acquisition path; the facade finds plugins, the plugin finds its resources |
+| `Kv\get_storage($name)` | a second acquisition path; `get_client()` hands out the plugin, the plugin finds its resources |
 
 ## Open
 
