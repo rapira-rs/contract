@@ -212,6 +212,8 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   while PHP is inside a blocking native call.
 - Interface members are methods, not hooked properties — internal classes cannot declare hooks, and the stub
   generator has no syntax for them.
+- An accessor on an interface is `getX()` — `getInfo()`, `getRequest()`, `getMessage()`, `getStorage()`.
+  A bare noun is kept for identity and configured scalars: `name()`, `serverName()`.
 - Behaviour is an interface, data is a final readonly class with a public constructor. So every type is
   either mockable or constructible, and a test never needs the host: a fake `StreamingRequest` returns an
   array-backed `MessageStream`, a fixture `Context` carries a `new Metadata([...])`.
