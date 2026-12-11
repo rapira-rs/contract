@@ -114,6 +114,27 @@ interface DispatcherInfo
     public function activeCount(): int;
 }
 
+/**
+ * An operation the host has started; what a client plugin's backend verbs return. Not ordered against
+ * other operations until awaited. Runs to completion awaited or not; an unawaited failure is logged.
+ *
+ * @template-covariant T
+ */
+interface Future
+{
+    /** Never waits. True once a value or a failure has arrived. */
+    public function isComplete(): bool;
+
+    /**
+     * Same value or same exception on every call once complete.
+     *
+     * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 not at all.
+     * @return T
+     * @throws Exception\TimeoutException Nothing arrived within $timeout; the operation goes on.
+     */
+    public function await(int $timeout = -1): mixed;
+}
+
 /** The two arms of an address: a port exists exactly when the endpoint is an IP one. Shared, since
  *  every plugin that names a peer names it the same way. */
 final readonly class InetAddress
@@ -156,7 +177,12 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
 - Waiting suspends the calling fiber, not the thread; outside a fiber it blocks the process, because the
   main context cannot be suspended. Who resumes a suspended fiber is the PHP wrapper's business, never
   this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
-  streaming drain — and never names a scheduler.
+  streaming drain, `Future::await()` — and never names a scheduler.
+- A call that reaches a backend returns a `Future` and does not wait: sending and collecting are two
+  steps, so independent operations overlap without fibers. The host keeps no order between operations
+  nobody has awaited — they may run on different connections — so code that reads its own write
+  awaits the write first. An operation runs to completion whether its `Future` is awaited, collected
+  or outlived by its unit of work; a failure nobody awaited goes to the host log.
 - Finalization verbs live on the unit and are per-plugin. `Work` carries only the two facts a generic layer
   cannot compute for itself.
 - Addresses are the union `InetAddress|UnixAddress`, mirroring Pingora's own `SocketAddr`: a unix
@@ -165,7 +191,7 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
   put them on their request shapes, and what plugins share, the root holds.
 - Each plugin owns a first-level namespace: `Rapira\Http`, `Rapira\Grpc`, later `Rapira\Jobs`; so does
   each standard the host speaks on PHP's behalf, named after it: `Rapira\OpenTelemetry`. `Rapira\`
-  holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `LogLevel`, the address types,
+  holds only what they share — `Dispatcher`, `Work`, `DispatcherInfo`, `Future`, `LogLevel`, the address types,
   `Tls`, the functions — and `Rapira\Exception\` only the exceptions more than one plugin can throw. A plugin's
   own live the same way, in its own `Exception\` sub-namespace — `Http\Exception\HeadAlreadyWrittenError` —
   one rule for where a throwable lives, whichever surface throws it. A refinement of a type is a
@@ -231,7 +257,12 @@ getting there at all.
 |---|---|
 | `PluginHandlerConfig`, `create_plugin_handler($config)` | second source of truth for what `rapira.toml` owns |
 | `PluginInterface` above `Dispatcher` | a parent interface is extractable later at zero BC cost |
-| `@template-covariant` generics | native return-type covariance already does this, engine-checked |
+| `@template-covariant` generics | native return-type covariance already does this, engine-checked; `Future<T>` is the exception — no native type carries what `await()` returns |
+| `then()` and callbacks on `Future` | the host never pushes; continuations are the SDK's, built on `isComplete()` and `await()` |
+| `cancel()` on `Future` | a sent write cannot be recalled, and "cancelled if not yet sent" adds a third outcome to every operation |
+| `tryGet(): ?T` on `Future` | for a `Future<string\|null>` null would mean both "not yet" and "no value"; `isComplete()` then `await()` says it once |
+| a synchronous twin of every backend verb | the consumer is the SDK, which wraps `->await()` once; two interfaces per plugin would double the contract |
+| `Result` as the name | a Rust `Result` is ok-or-error, already settled; a `Future` is not yet |
 | `isAlive()` | the exit condition needs one source; `while ($d->isAlive())` around a blocking call is wrong by construction |
 | `concurrency(): int` | blocking is the backpressure; the effective limit is the min of both sides, unexchanged |
 | `inFlight()` as an exit condition | host counts unfinalized units, SDK counts live handlers — different numbers; as a `DispatcherInfo` counter it is fine |
@@ -252,6 +283,9 @@ getting there at all.
 3. **A class predicate on `get_objects()`.** `?callable(class-string): bool`, called once per distinct class,
    would cover any filter without a matching language, at the price of userland code running mid-scan.
    It fits as a second parameter beside `$classes` if a class list proves too narrow.
+4. **Waiting on several `Future`s.** An SDK scheduler on fibers polls `isComplete()` between switches;
+   when every fiber waits and nothing is complete, it either spins or sleeps a fixed interval. A host
+   function that blocks until any of a set completes removes both, and only the host can provide it.
 
 ## References
 
