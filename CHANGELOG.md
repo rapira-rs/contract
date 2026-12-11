@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.11.1](https://github.com/rapira-rs/contract/compare/0.11.0...0.11.1) (2026-12-11)
+
+
+### Features
+
+* add Future for client plugins' backend operations ([#35](https://github.com/rapira-rs/contract/issues/35)) ([fcceb47](https://github.com/rapira-rs/contract/commit/fcceb47fb3daf34cb38b079fb4598ee19df8d83b))
+* **kv:** declare named key-value storages behind one interface ([cd9ba3a](https://github.com/rapira-rs/contract/commit/cd9ba3a5d0f5cd718e261186361768040d5730e6))
+* **kv:** declare the key-value plugin and reach client plugins by interface ([#19](https://github.com/rapira-rs/contract/issues/19)) ([cd9ba3a](https://github.com/rapira-rs/contract/commit/cd9ba3a5d0f5cd718e261186361768040d5730e6))
+* **kv:** replace getTtl() with setTtl() ([cd9ba3a](https://github.com/rapira-rs/contract/commit/cd9ba3a5d0f5cd718e261186361768040d5730e6))
+
+
+### Documentation
+
+* name interface accessors getX() ([94d416e](https://github.com/rapira-rs/contract/commit/94d416e64ccdba56c4c890a68e78fbd5d72f1fc0))
+
 ## [0.11.0](https://github.com/rapira-rs/contract/compare/0.10.0...0.11.0) (2026-12-07)
 
 
