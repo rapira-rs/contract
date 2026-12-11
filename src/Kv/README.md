@@ -10,6 +10,8 @@ name: one interface whatever the driver.
 ```php
 namespace Rapira\Kv;
 
+use Rapira\Future;
+
 /** In every mode. Throws \Rapira\Exception\NoClientError when the host does not run the plugin. */
 function get_client(): KvClient {}
 
@@ -22,45 +24,56 @@ interface KvClient
     public function getStorageNames(): array;
 }
 
-/** Every call suspends the calling fiber until the backend answers. Throws Exception\StorageException. */
+/** Every verb but name() returns a Future without waiting; its await() throws Exception\StorageException. */
 interface KvStorage
 {
     public function name(): string;
 
-    /** Null: absent or expired. '' is a value. */
-    public function get(string $key): ?string;
+    /** @return Future<string|null> null: absent or expired. '' is a value. */
+    public function get(string $key): Future;
 
-    /** @return array<array-key, string> present keys only */
-    public function getMany(array $keys): array;
+    /** @return Future<array<array-key, string>> present keys only */
+    public function getMany(array $keys): Future;
 
-    public function has(string $key): bool;
+    /** @return Future<bool> */
+    public function has(string $key): Future;
 
-    /** $ttl in microseconds; null never expires. */
-    public function set(string $key, string $value, ?int $ttl = null): void;
+    /** $ttl in microseconds; null never expires. @return Future<null> */
+    public function set(string $key, string $value, ?int $ttl = null): Future;
 
-    /** Not atomic. */
-    public function setMany(array $values, ?int $ttl = null): void;
+    /** Not atomic. @return Future<null> */
+    public function setMany(array $values, ?int $ttl = null): Future;
 
-    public function delete(string $key): void;
+    /** @return Future<null> */
+    public function delete(string $key): Future;
 
-    public function deleteMany(array $keys): void;
+    /** @return Future<null> */
+    public function deleteMany(array $keys): Future;
 
-    /** The value stays. False: absent or expired. */
-    public function setTtl(string $key, ?int $ttl): bool;
+    /** The value stays. @return Future<bool> false: absent or expired. */
+    public function setTtl(string $key, ?int $ttl): Future;
 
-    /** Within the storage's configured scope only. */
-    public function clear(): void;
+    /** Within the storage's configured scope only. @return Future<null> */
+    public function clear(): Future;
 }
 ```
 
 ```php
-$cache = \Rapira\Kv\get_client()->getStorage('cache');
+$kv = \Rapira\Kv\get_client();
+
+$user = $kv->getStorage('cache')->get('user:42');        // sent, not awaited
+$session = $kv->getStorage('sessions')->get($sessionId); // runs alongside
+
+$payload = $user->await();
 ```
 
 ## Shape
 
 - **Two steps to a storage.** `get_client()` hands out the plugin; which of its resources to use is
   plugin vocabulary, so the storage name goes to `KvClient::getStorage()`, not to the function.
+- **Only the backend is asynchronous.** The `KvStorage` verbs return a `Future`, per the package rule.
+  `getStorage()`, `getStorageNames()` and `name()` answer from configuration, and a bad argument throws
+  `\ValueError` from the call itself: nothing is sent, so nothing is there to await.
 - **Bytes in, bytes out.** Values are `string`. Serialization, encryption and compression are the SDK's:
   it can do all of them itself, and the host never needs to read a value.
 - **Not PSR-16.** PSR-16 wants `mixed` values, a `$default`, `DateInterval` TTLs and its own exception
@@ -77,8 +90,9 @@ $cache = \Rapira\Kv\get_client()->getStorage('cache');
   so rounding never shortens a TTL. A TTL is an upper bound, not a promise: a driver that evicts under
   memory pressure — memcached, Redis with an eviction policy — may drop a key sooner.
 - **Failures are one exception.** Unreachable, refused, timed out — a cache-aside caller answers all of
-  them the same way, by falling through to the source. A timeout is not the shared
-  `TimeoutException`: that one is a routine "nothing arrived", this is a failure.
+  them the same way, by falling through to the source. A storage timeout is not the shared
+  `TimeoutException`: that one is `await($timeout)` giving up its own wait while the operation goes
+  on, this is the operation's failure.
 - **Driver extensions are subinterfaces.** A field or a verb one driver alone has goes on an interface
   under the driver's namespace — `Kv\Redis\RedisStorage extends KvStorage` — and the storage object
   implements it. Code reaches it with `instanceof`; `getStorage()` keeps returning `KvStorage`. Behaviour

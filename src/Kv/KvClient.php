@@ -13,7 +13,7 @@ use Rapira\Kv\Exception\NoStorageError;
  * ```php
  * $cache = \Rapira\Kv\get_client()->getStorage('cache');
  *
- * $cache->set('user:42', $payload, 300_000_000);
+ * $cache->set('user:42', $payload, 300_000_000)->await();
  * ```
  */
 interface KvClient
