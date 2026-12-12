@@ -78,17 +78,20 @@ interface Dispatcher
     public function name(): string;
 
     /**
-     * Never waits.
+     * Never blocks.
      *
-     * @return Work|null Null means nothing available at this moment; the queue may fill again.
+     * @return Work|null Returns null if no unit is ready or the worker holds 128 unfinished units.
      * @throws Exception\ClosedException No more work will arrive for this app instance.
      */
     public function tryReceive(): ?Work;
 
     /**
-     * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 not at all.
-     * @throws Exception\TimeoutException No work became available within $timeout.
+     * Blocks the worker thread while waiting, even inside a fiber.
+     *
+     * @param int<-1, max> $timeout Time in microseconds. Use -1 to wait indefinitely or 0 to return immediately.
+     * @throws Exception\TimeoutException No unit became available in time, or $timeout is zero at the 128-unit limit.
      * @throws Exception\ClosedException No more work will arrive for this app instance.
+     * @throws \Error The worker holds 128 unfinished units and $timeout is not zero.
      */
     public function receive(int $timeout = -1): Work;
 
@@ -274,7 +277,7 @@ getting there at all.
 | a synchronous twin of every backend verb | the consumer is the SDK, which wraps `->await()` once; two interfaces per plugin would double the contract |
 | `Result` as the name | a Rust `Result` is ok-or-error, already settled; a `Future` is not yet |
 | `isAlive()` | the exit condition needs one source; `while ($d->isAlive())` around a blocking call is wrong by construction |
-| `concurrency(): int` | blocking is the backpressure; the effective limit is the min of both sides, unexchanged |
+| `concurrency(): int` | the host enforces a fixed 128-unit limit per worker, and `tryReceive()` returns `null` at capacity; the PHP loop enforces any lower limit itself |
 | `inFlight()` as an exit condition | host counts unfinalized units, SDK counts live handlers — different numbers; as a `DispatcherInfo` counter it is fine |
 | `LifecycleException` | several units in flight is the normal case, not a violation |
 | `receiveMany()` | latency poison for request traffic; batching is plugin vocabulary |
