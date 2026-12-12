@@ -43,18 +43,18 @@ interface GrpcDispatcher extends Dispatcher
      * Take a call if one is available right now. Never blocks.
      *
      * @return UnaryCall|ServerStreamingCall|ClientStreamingCall|BidiStreamingCall|null Null means
-     *         nothing is available at this moment; the queue may fill again.
+     *         no call is ready or the worker holds 128 unfinished calls.
      * @throws \Rapira\Exception\ClosedException No more calls will arrive for this app instance.
      */
     #[\Override]
     public function tryReceive(): UnaryCall|ServerStreamingCall|ClientStreamingCall|BidiStreamingCall|null;
 
     /**
-     * Wait up to $timeout for the next call, with {@see Dispatcher::receive()}'s waiting semantics:
-     * the fiber suspends, not the thread; outside a fiber the process blocks.
+     * Wait for the next call. The worker limit and wait rules of {@see Dispatcher::receive()} apply.
      *
-     * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 does not wait at all.
-     * @throws \Rapira\Exception\TimeoutException No call became available within $timeout.
+     * @param int<-1, max> $timeout Time in microseconds. Use -1 to wait indefinitely or 0 to return immediately.
+     * @throws \Rapira\Exception\TimeoutException No call became available in time, or $timeout is zero at the limit.
+     * @throws \Error The worker holds 128 unfinished calls and $timeout is not zero.
      * @throws \Rapira\Exception\ClosedException No more calls will arrive for this app instance.
      */
     #[\Override]

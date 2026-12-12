@@ -78,17 +78,20 @@ interface Dispatcher
     public function name(): string;
 
     /**
-     * Never waits.
+     * Never blocks.
      *
-     * @return Work|null Null means nothing available at this moment; the queue may fill again.
+     * @return Work|null Returns null if no unit is ready or the worker holds 128 unfinished units.
      * @throws Exception\ClosedException No more work will arrive for this app instance.
      */
     public function tryReceive(): ?Work;
 
     /**
-     * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 not at all.
-     * @throws Exception\TimeoutException No work became available within $timeout.
+     * Blocks the worker thread while waiting, even inside a fiber.
+     *
+     * @param int<-1, max> $timeout Time in microseconds. Use -1 to wait indefinitely or 0 to return immediately.
+     * @throws Exception\TimeoutException No unit became available in time, or $timeout is zero at the 128-unit limit.
      * @throws Exception\ClosedException No more work will arrive for this app instance.
+     * @throws \Error The worker holds 128 unfinished units and $timeout is not zero.
      */
     public function receive(int $timeout = -1): Work;
 
@@ -171,15 +174,13 @@ Resource, and a request arrives with the host's sampling decision in its `tracep
 - Config flows TOML → host → PHP. PHP discovers what it serves and never parameterizes a plugin.
 - One spelling per fact: `null` is "nothing at this moment", `ClosedException` is "no more work for this
   app instance", `TimeoutException` is "the wait elapsed". No value carries two meanings.
-- At capacity `receive()` waits and `tryReceive()` returns null — backpressure, not an error. Same
-  behaviour at one unit in flight and at N.
-- The current host holds one unit per worker at a time: `receive()` and `tryReceive()` throw `\Error`
-  while that unit is unfinalized, and a wait blocks the thread. Several units in flight, with waits
-  that suspend the fiber, is the target; an SDK must not depend on it yet.
-- Waiting suspends the calling fiber, not the thread; outside a fiber it blocks the process, because the
-  main context cannot be suspended. Who resumes a suspended fiber is the PHP wrapper's business, never
-  this contract's: the contract names its suspension points — `receive()`, a `MessageStream` step, a
-  streaming drain, `Future::await()` — and never names a scheduler.
+- Each dispatcher worker can hold up to 128 unfinished units. Finalize a unit to make room for the
+  next one. At the limit, `tryReceive()` returns `null`, `receive(0)` throws `TimeoutException` and
+  `receive()` with a nonzero timeout throws `\Error` immediately.
+- A stop or app restart takes priority over the limit. Both methods throw `ClosedException` when
+  the app instance can receive no more work.
+- A blocking `receive()` waits on the worker thread, even inside a fiber. Use `tryReceive()` if other
+  fibers on the worker must continue to run. The PHP application controls the scheduler.
 - Plugins come in two directions. A dispatcher plugin feeds the process work, and only `Dispatcher` mode
   has one. A client plugin is called into, in every mode, and hands out its handle from a `get_client()`
   in its own namespace — `Kv\get_client(): KvClient`. The function takes no name: choosing among a
@@ -276,7 +277,7 @@ getting there at all.
 | a synchronous twin of every backend verb | the consumer is the SDK, which wraps `->await()` once; two interfaces per plugin would double the contract |
 | `Result` as the name | a Rust `Result` is ok-or-error, already settled; a `Future` is not yet |
 | `isAlive()` | the exit condition needs one source; `while ($d->isAlive())` around a blocking call is wrong by construction |
-| `concurrency(): int` | blocking is the backpressure; the effective limit is the min of both sides, unexchanged |
+| `concurrency(): int` | the host enforces a fixed 128-unit limit per worker, and `tryReceive()` returns `null` at capacity; the PHP loop enforces any lower limit itself |
 | `inFlight()` as an exit condition | host counts unfinalized units, SDK counts live handlers — different numbers; as a `DispatcherInfo` counter it is fine |
 | `LifecycleException` | several units in flight is the normal case, not a violation |
 | `receiveMany()` | latency poison for request traffic; batching is plugin vocabulary |

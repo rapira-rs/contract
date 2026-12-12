@@ -38,8 +38,8 @@ interface MessageStream extends \IteratorAggregate
 {
     /**
      * Wait up to $timeout for the next message, with {@see Dispatcher::receive()}'s waiting
-     * semantics: inside a fiber it suspends the fiber, not the thread; outside one it blocks the
-     * process.
+     * semantics: a wait blocks the worker thread, even inside a fiber. Use {@see self::tryNext()}
+     * if other fibers on this worker must continue to run.
      *
      * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 does not wait at
      *        all and throws {@see TimeoutException} at once when nothing has arrived — unlike
