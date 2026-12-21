@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.12.0](https://github.com/rapira-rs/contract/compare/0.11.0...0.12.0) (2026-12-21)
+
+
+### Features
+
+* add Future for client plugins' backend operations ([#35](https://github.com/rapira-rs/contract/issues/35)) ([fcceb47](https://github.com/rapira-rs/contract/commit/fcceb47fb3daf34cb38b079fb4598ee19df8d83b))
+* **kv:** bound a storage's operations per caller with withTimeout() ([#38](https://github.com/rapira-rs/contract/issues/38)) ([fa2bc92](https://github.com/rapira-rs/contract/commit/fa2bc922c4ca2dec48c9b5afb26fa0a3e2abaf57))
+* **kv:** declare named key-value storages behind one interface ([cd9ba3a](https://github.com/rapira-rs/contract/commit/cd9ba3a5d0f5cd718e261186361768040d5730e6))
+* **kv:** declare the key-value plugin and reach client plugins by interface ([#19](https://github.com/rapira-rs/contract/issues/19)) ([cd9ba3a](https://github.com/rapira-rs/contract/commit/cd9ba3a5d0f5cd718e261186361768040d5730e6))
+* **kv:** replace getTtl() with setTtl() ([cd9ba3a](https://github.com/rapira-rs/contract/commit/cd9ba3a5d0f5cd718e261186361768040d5730e6))
+
+
+### Documentation
+
+* **kv:** leave a failed write's outcome unknown ([fa2bc92](https://github.com/rapira-rs/contract/commit/fa2bc922c4ca2dec48c9b5afb26fa0a3e2abaf57))
+* name interface accessors getX() ([94d416e](https://github.com/rapira-rs/contract/commit/94d416e64ccdba56c4c890a68e78fbd5d72f1fc0))
+* specify the dispatcher limit and receive results at capacity ([#37](https://github.com/rapira-rs/contract/issues/37)) ([3bc1ad6](https://github.com/rapira-rs/contract/commit/3bc1ad62fb9c280432b895b1a9d8bc90297fd146))
+
+
+### Miscellaneous
+
+* release 0.12.0 ([ac57034](https://github.com/rapira-rs/contract/commit/ac570344e91e8cf0bcb07df7f5cf3b2f3ee95997))
+
 ## [0.11.0](https://github.com/rapira-rs/contract/compare/0.10.0...0.11.0) (2026-12-07)
 
 
