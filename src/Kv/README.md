@@ -24,10 +24,16 @@ interface KvClient
     public function getStorageNames(): array;
 }
 
-/** Every verb but name() returns a Future without waiting; its await() throws Exception\StorageException. */
+/**
+ * Every verb but name() and withTimeout() returns a Future without waiting; its await() throws
+ * Exception\StorageException. A write that throws it may still have been applied.
+ */
 interface KvStorage
 {
     public function name(): string;
+
+    /** A copy bounded by $timeout µs from each call; null: the configured one. This one stays as it is. */
+    public function withTimeout(?int $timeout): static;
 
     /** @return Future<string|null> null: absent or expired. '' is a value. */
     public function get(string $key): Future;
@@ -65,6 +71,8 @@ $user = $kv->getStorage('cache')->get('user:42');        // sent, not awaited
 $session = $kv->getStorage('sessions')->get($sessionId); // runs alongside
 
 $payload = $user->await();
+
+$fast = $kv->getStorage('cache')->withTimeout(20_000);    // 20 ms for this request's lookups
 ```
 
 ## Shape
@@ -72,8 +80,8 @@ $payload = $user->await();
 - **Two steps to a storage.** `get_client()` hands out the plugin; which of its resources to use is
   plugin vocabulary, so the storage name goes to `KvClient::getStorage()`, not to the function.
 - **Only the backend is asynchronous.** The `KvStorage` verbs return a `Future`, per the package rule.
-  `getStorage()`, `getStorageNames()` and `name()` answer from configuration, and a bad argument throws
-  `\ValueError` from the call itself: nothing is sent, so nothing is there to await.
+  `getStorage()`, `getStorageNames()`, `name()` and `withTimeout()` answer without the backend, and a
+  bad argument throws `\ValueError` from the call itself: nothing is sent, so nothing is there to await.
 - **Bytes in, bytes out.** Values are `string`. Serialization, encryption and compression are the SDK's:
   it can do all of them itself, and the host never needs to read a value.
 - **Not PSR-16.** PSR-16 wants `mixed` values, a `$default`, `DateInterval` TTLs and its own exception
@@ -93,6 +101,15 @@ $payload = $user->await();
   them the same way, by falling through to the source. A storage timeout is not the shared
   `TimeoutException`: that one is `await($timeout)` giving up its own wait while the operation goes
   on, this is the operation's failure.
+- **A failed write is not a write that did not happen.** The request may reach the backend and be
+  applied before the timeout fires or the connection drops, so a write that throws
+  `StorageException` may have taken effect, in full or in part. A caller that must know reads back.
+- **The timeout is the caller's, the default is configuration.** One backend serves a request that
+  needs an answer in milliseconds and a job that can wait seconds; `withTimeout()` gives each its
+  bound without a second `[kv.*]` table and its connections. It replaces the configured timeout,
+  shorter or longer, and runs from the verb's call, so it covers connecting and reconnecting too: a
+  backend that is down costs the caller its own bound, not the configuration's. A new object keeps
+  the storage itself immutable, and `static` keeps a driver's interface through the call.
 - **Driver extensions are subinterfaces.** A field or a verb one driver alone has goes on an interface
   under the driver's namespace — `Kv\Redis\RedisStorage extends KvStorage` — and the storage object
   implements it. Code reaches it with `instanceof`; `getStorage()` keeps returning `KvStorage`. Behaviour

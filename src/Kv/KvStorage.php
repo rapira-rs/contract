@@ -17,10 +17,14 @@ use Rapira\Kv\Exception\StorageException;
  * A TTL bounds a key's life from above: a driver that evicts under memory pressure may drop a key
  * before it expires, so a stored key can read back as absent at any time.
  *
- * Every verb but {@see self::name()} sends its request to the backend and returns a {@see Future}
- * without waiting. Its `await()` throws {@see StorageException} when the backend fails or does not
- * answer within the storage's configured timeout. An empty key, a key or value past the driver's
- * limits, or a TTL below 1 throws `\ValueError` from the call itself, and nothing is sent.
+ * Every verb but {@see self::name()} and {@see self::withTimeout()} sends its request to the backend
+ * and returns a {@see Future} without waiting. Its `await()` throws {@see StorageException} when the
+ * backend fails or the operation outlives the storage's timeout. An empty key, a key or value past the
+ * driver's limits, or a TTL below 1 throws `\ValueError` from the call itself, and nothing is sent.
+ *
+ * A write that fails with {@see StorageException} — set, delete, a TTL change, a clear — leaves its
+ * outcome unknown: the backend may have applied it, in full or in part, before the failure reached
+ * PHP. A timeout or a connection lost after the request went out is such a failure.
  *
  * Results keyed by storage key are PHP arrays, so a key spelled as a canonical decimal integer comes
  * back as an `int` array key; `(string)` restores it exactly.
@@ -33,6 +37,25 @@ interface KvStorage
      * @return non-empty-string
      */
     public function name(): string;
+
+    /**
+     * The same storage with every operation bounded by $timeout instead of the timeout `rapira.toml`
+     * configures. This instance stays as it is.
+     *
+     * The timeout runs from the verb's call, not from `await()`, and covers the whole operation:
+     * waiting for a connection, reconnecting, the backend's answer. An operation that outlives it fails
+     * with {@see StorageException}; a write among them may still have been applied, as the interface
+     * description says.
+     *
+     * Not the timeout of {@see Future::await()}: that one bounds a single wait, while the operation goes
+     * on and can be awaited again.
+     *
+     * @param int<1, max>|null $timeout Microseconds; null restores the configured timeout. A driver with
+     *        a coarser resolution rounds up.
+     *
+     * @throws \ValueError $timeout is below 1.
+     */
+    public function withTimeout(?int $timeout): static;
 
     /**
      * @param non-empty-string $key
