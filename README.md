@@ -113,7 +113,7 @@ interface DispatcherInfo
     /** @return int<0, max> Units the plugin holds pending, not yet handed to any worker. */
     public function pendingCount(): int;
 
-    /** @return int<0, max> Units handed to this worker and not yet finalized. */
+    /** @return int<0, max> Units handed to this worker and not yet finalized or released by this worker, including host-cancelled units until PHP finalizes or drops them. */
     public function activeCount(): int;
 }
 
@@ -129,7 +129,7 @@ interface Future
     public function isComplete(): bool;
 
     /**
-     * Same value or same exception on every call once complete.
+     * Blocks the worker thread while waiting, even inside a fiber. Use isComplete() if other fibers on this worker must continue to run. Same value or same exception on every call once complete.
      *
      * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 not at all.
      * @return T

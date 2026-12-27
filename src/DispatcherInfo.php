@@ -20,7 +20,7 @@ interface DispatcherInfo
     public function pendingCount(): int;
 
     /**
-     * @return int<0, max> Units handed to this worker as {@see Work} and not yet finalized.
+     * @return int<0, max> Units handed to this worker as {@see Work} and not yet finalized or released by this worker, including host-cancelled units until PHP finalizes or drops them.
      */
     public function activeCount(): int;
 }
