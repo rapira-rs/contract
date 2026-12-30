@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.1](https://github.com/rapira-rs/contract/compare/0.12.0...0.12.1) (2026-12-30)
+
+
+### Features
+
+* **tls:** widen Tls::$cipher to nullable string ([7b99dcd](https://github.com/rapira-rs/contract/commit/7b99dcd0bb729503e79286a4598772b5debc5571))
+
 ## [0.12.0](https://github.com/rapira-rs/contract/compare/0.11.0...0.12.0) (2026-12-21)
 
 
