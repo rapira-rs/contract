@@ -34,9 +34,9 @@ interface Future
     public function isComplete(): bool;
 
     /**
-     * The operation's result. Suspends the calling fiber until it arrives; outside a fiber, blocks the
-     * process. Once the outcome has arrived, every call returns the same value or throws the same
-     * exception.
+     * The operation's result. Blocks the worker thread while waiting, even inside a fiber. Use
+     * {@see self::isComplete()} if other fibers on this worker must continue to run. Once the
+     * outcome has arrived, every call returns the same value or throws the same exception.
      *
      * @param int<-1, max> $timeout Microseconds to wait; -1 waits indefinitely, 0 does not wait at all.
      *        Bounds this wait only: the operation goes on, and the Future can be awaited again.
